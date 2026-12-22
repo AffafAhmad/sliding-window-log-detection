@@ -1,0 +1,5 @@
+policy,wp,peak_MB,max_retained
+fixed-count,10000,1.024932,10000
+fixed-time,300,14.058404,193422
+simple-adaptive,10000,1.187332,13865
+hybrid-adaptive,10000,0.822468,8000

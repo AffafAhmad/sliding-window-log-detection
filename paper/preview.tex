@@ -1,0 +1,12 @@
+% Local preview ONLY (article class) -- used to check the text compiles without llncs.cls.
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx,booktabs,amsmath,amssymb,amsthm}
+\newtheorem{proposition}{Proposition}
+\newcommand{\institute}[1]{}\newcommand{\email}[1]{#1}
+\let\oldmaketitle\maketitle\renewcommand{\maketitle}{\oldmaketitle\providecommand{\and}{$\cdot$}\def\and{$\cdot$}}
+\newcommand{\titlerunning}[1]{}\newcommand{\authorrunning}[1]{}
+\newcommand{\keywords}[1]{\par\smallskip\noindent\textbf{Keywords:} #1}
+\begin{document}
+\input{body}
+\end{document}

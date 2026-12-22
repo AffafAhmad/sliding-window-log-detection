@@ -1,0 +1,25 @@
+# environment and caches
+.venv/
+__pycache__/
+
+# local backups and archives
+src_backup*/
+results_8seeds/
+paper_8seeds/
+*.zip
+
+# dataset files (download from Zenodo, do not redistribute here)
+data/
+*.npz
+
+# internal notes and outdated preview
+TODO_CHECKLIST.md
+HANDOFF*.md
+paper/draft_preview.pdf
+
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk

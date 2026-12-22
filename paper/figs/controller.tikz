@@ -1,0 +1,14 @@
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, minimum height=0.95cm, align=center, font=\scriptsize, inner sep=3pt, fill=orange!10},
+  arr/.style={-{Stealth[length=1.8mm]}, thick}]
+\node[box, fill=blue!7, text width=1.7cm] (arr1) {Arrivals\\(each event)};
+\node[box, text width=2.1cm, right=0.4cm of arr1] (tick) {1\,s tick counter\\EWMA factor $\alpha$};
+\node[box, text width=2.2cm, right=0.4cm of tick] (rate) {Rate estimate $\hat\lambda$\\(empty ticks:\\closed-form decay)};
+\node[box, text width=3.5cm, right=0.4cm of rate] (tstar) {Target horizon\\$T^\star=\mathrm{clamp}(N_{\mathrm{tgt}}/\hat\lambda,\,T_{\min},\,T_{\max})$};
+\draw[arr] (arr1) -- (tick); \draw[arr] (tick) -- (rate); \draw[arr] (rate) -- (tstar);
+\node[box, text width=2.3cm, below=0.65cm of tstar, fill=red!8] (hys) {Hysteresis:\\change $T$ only if\\$|T^\star-T|>hT$};
+\node[box, text width=2.1cm, left=0.4cm of hys] (T) {Active horizon $T$\\(tick boundaries\\only)};
+\node[box, text width=2.3cm, left=0.4cm of T] (exp) {Expire events\\older than $T$;\\evict oldest if\\$>W_{\max}$};
+\node[box, text width=1.7cm, left=0.4cm of exp, fill=green!10] (W) {Window $W(t)$\\bounded memory};
+\draw[arr] (tstar) -- (hys); \draw[arr] (hys) -- (T); \draw[arr] (T) -- (exp); \draw[arr] (exp) -- (W);
+\end{tikzpicture}

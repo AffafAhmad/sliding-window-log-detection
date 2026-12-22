@@ -1,0 +1,9 @@
+precision,recall,f1,tp,fp,fn,fp_outside,mean_delay,throughput,us_per_event,max_retained,max_keys,resizes,max_expire_burst,recall_fast,recall_medium,recall_slow,stream,policy,rule,wp,rp,n_events,n_episodes,strict
+1.0,1.0,1.0,1,0,0,0,0.0,784592.2099858131,1.2745474493279532,100,5,0,1,,,,harrison_intranet.npz,fixed-count,abs,100,8,440227,1,True
+0.5,1.0,0.6666666666666666,1,1,0,1,729.0,730109.065176914,1.3696583807758753,100,5,0,1,,,,harrison_intranet.npz,fixed-count,ratio,100,3,440227,1,True
+1.0,1.0,1.0,1,0,0,0,0.0,632189.7843100302,1.5818034786680342,2929,4,0,2557,,,,harrison_intranet.npz,fixed-time,abs,10,5,440227,1,True
+1.0,1.0,1.0,1,0,0,0,0.0,477184.3557162842,2.095626120221264,2929,4,0,2557,,,,harrison_intranet.npz,fixed-time,ratio,10,3,440227,1,True
+1.0,1.0,1.0,1,0,0,0,0.0,367505.1843717017,2.721050049156806,905,5,11904,785,,,,harrison_intranet.npz,simple-adaptive,abs,100,8,440227,1,True
+0.5,1.0,0.6666666666666666,1,1,0,1,727.0,522027.63397318387,1.9156074025984786,905,5,11904,785,,,,harrison_intranet.npz,simple-adaptive,ratio,100,3,440227,1,True
+1.0,1.0,1.0,1,0,0,0,0.0,462273.6145380918,2.1632210200861444,8000,5,1353,7989,,,,harrison_intranet.npz,hybrid-adaptive,abs,100,5,440227,1,True
+1.0,1.0,1.0,1,0,0,0,0.0,597504.7765531112,1.6736267880046174,8000,5,1353,7989,,,,harrison_intranet.npz,hybrid-adaptive,ratio,100,3,440227,1,True

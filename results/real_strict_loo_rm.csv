@@ -1,0 +1,9 @@
+precision,recall,f1,tp,fp,fn,fp_outside,mean_delay,throughput,us_per_event,max_retained,max_keys,resizes,max_expire_burst,recall_fast,recall_medium,recall_slow,stream,policy,rule,wp,rp,n_events,n_episodes,strict
+1.0,1.0,1.0,1,0,0,0,25.0,962594.5967267777,1.0388589375012245,100,6,0,1,,,,rm_intranet.npz,fixed-count,abs,100,8,11130,1,True
+1.0,1.0,1.0,1,0,0,0,25.0,810852.1610303706,1.2332704382624748,100,6,0,1,,,,rm_intranet.npz,fixed-count,ratio,100,4,11130,1,True
+1.0,1.0,1.0,1,0,0,0,0.0,656970.5000977578,1.5221383606283678,3511,3,0,3249,,,,rm_intranet.npz,fixed-time,abs,10,5,11130,1,True
+1.0,1.0,1.0,1,0,0,0,25.0,632799.8411040894,1.58027852575821,3511,3,0,3249,,,,rm_intranet.npz,fixed-time,ratio,10,3,11130,1,True
+1.0,1.0,1.0,1,0,0,0,25.0,618092.9646391708,1.617879602599551,1139,6,1870,822,,,,rm_intranet.npz,simple-adaptive,abs,100,8,11130,1,True
+1.0,1.0,1.0,1,0,0,0,25.0,194632.8205935794,5.137879608127038,1139,6,1870,822,,,,rm_intranet.npz,simple-adaptive,ratio,100,4,11130,1,True
+1.0,1.0,1.0,1,0,0,0,0.0,475180.0602933027,2.104465409139337,7654,4,288,5124,,,,rm_intranet.npz,hybrid-adaptive,abs,100,5,11130,1,True
+1.0,1.0,1.0,1,0,0,0,25.0,436106.31160232954,2.2930188658032216,7654,4,288,5124,,,,rm_intranet.npz,hybrid-adaptive,ratio,100,3,11130,1,True

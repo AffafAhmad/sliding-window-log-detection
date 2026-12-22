@@ -1,0 +1,50 @@
+{
+ "fixed-count|abs": {
+  "wp": 100,
+  "rp": 5,
+  "f1": 1.0,
+  "mem": 100.0
+ },
+ "fixed-count|ratio": {
+  "wp": 10000,
+  "rp": 12,
+  "f1": 1.0,
+  "mem": 10000.0
+ },
+ "fixed-time|abs": {
+  "wp": 300,
+  "rp": 20,
+  "f1": 0.923,
+  "mem": 12427.5
+ },
+ "fixed-time|ratio": {
+  "wp": 120,
+  "rp": 4,
+  "f1": 0.992,
+  "mem": 7975.0
+ },
+ "simple-adaptive|abs": {
+  "wp": 100,
+  "rp": 5,
+  "f1": 1.0,
+  "mem": 194.5
+ },
+ "simple-adaptive|ratio": {
+  "wp": 10000,
+  "rp": 8,
+  "f1": 1.0,
+  "mem": 11035.5
+ },
+ "hybrid-adaptive|abs": {
+  "wp": 1000,
+  "rp": 20,
+  "f1": 0.941,
+  "mem": 4472.5
+ },
+ "hybrid-adaptive|ratio": {
+  "wp": 1000,
+  "rp": 8,
+  "f1": 1.0,
+  "mem": 4472.5
+ }
+}

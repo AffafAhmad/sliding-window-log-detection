@@ -1,0 +1,9 @@
+precision,recall,f1,tp,fp,fn,fp_outside,mean_delay,throughput,us_per_event,max_retained,max_keys,resizes,max_expire_burst,recall_fast,recall_medium,recall_slow,stream,policy,rule,wp,rp,n_events,n_episodes,strict
+1.0,1.0,1.0,1,0,0,0,16.0,940243.6270738641,1.0635541376782356,100,10,0,1,,,,santos_intranet.npz,fixed-count,abs,100,8,15700,1,True
+1.0,1.0,1.0,1,0,0,0,16.0,846945.6013775457,1.1807133756566104,100,10,0,1,,,,santos_intranet.npz,fixed-count,ratio,100,4,15700,1,True
+1.0,1.0,1.0,1,0,0,0,0.0,835586.4008846851,1.1967643309432041,4222,4,0,3939,,,,santos_intranet.npz,fixed-time,abs,10,5,15700,1,True
+1.0,1.0,1.0,1,0,0,0,0.0,688439.4799716762,1.4525605069034417,4222,4,0,3939,,,,santos_intranet.npz,fixed-time,ratio,10,3,15700,1,True
+1.0,1.0,1.0,1,0,0,0,16.0,604760.272156078,1.6535477709784439,1407,9,4194,935,,,,santos_intranet.npz,simple-adaptive,abs,100,8,15700,1,True
+1.0,1.0,1.0,1,0,0,0,16.0,563406.5649958149,1.7749171950231502,1407,9,4194,935,,,,santos_intranet.npz,simple-adaptive,ratio,100,4,15700,1,True
+1.0,1.0,1.0,1,0,0,0,0.0,674447.8760547574,1.4826942681613717,7752,6,666,5416,,,,santos_intranet.npz,hybrid-adaptive,abs,100,5,15700,1,True
+1.0,1.0,1.0,1,0,0,0,0.0,537774.3675854898,1.8595159239177206,7752,6,666,5416,,,,santos_intranet.npz,hybrid-adaptive,ratio,100,3,15700,1,True

@@ -1,0 +1,15 @@
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, minimum height=0.95cm, align=center, font=\footnotesize, inner sep=3pt},
+  sub/.style={draw, dashed, rounded corners=2pt, align=center, font=\scriptsize, fill=gray!8, inner sep=3pt},
+  arr/.style={-{Stealth[length=1.8mm]}, thick},
+  darr/.style={-{Stealth[length=1.6mm]}, dashed}]
+\node[box, fill=blue!7, text width=1.6cm] (log) {Events\\$(t,k,f)$};
+\node[box, fill=blue!7, text width=1.9cm, right=0.4cm of log] (key) {Key mapping\\IP or subnet};
+\node[box, fill=orange!14, text width=2.3cm, right=0.4cm of key] (win) {Window policy\\deque + counts};
+\node[box, fill=red!9, text width=2.3cm, right=0.4cm of win] (rule) {Alert rule\\abs.\ or ratio};
+\node[box, fill=green!10, text width=1.1cm, right=0.4cm of rule] (out) {Alert\\$(k,t)$};
+\draw[arr] (log) -- (key); \draw[arr] (key) -- (win); \draw[arr] (win) -- (rule); \draw[arr] (rule) -- (out);
+\node[sub, text width=2.3cm, below=0.5cm of win] (pol) {FC, FT, SA, HY\\amortised $O(1)$};
+\node[sub, text width=2.3cm, below=0.5cm of rule] (bl) {per-key baseline\\$(f_k,n_k)$, decay $\tau$};
+\draw[darr] (pol) -- (win); \draw[darr] (bl) -- (rule);
+\end{tikzpicture}

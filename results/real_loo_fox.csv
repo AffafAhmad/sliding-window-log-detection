@@ -1,0 +1,9 @@
+precision,recall,f1,tp,fp,fn,mean_delay,throughput,us_per_event,max_retained,max_keys,resizes,max_expire_burst,recall_fast,recall_medium,recall_slow,stream,policy,rule,wp,rp,n_events,n_episodes
+1.0,1.0,1.0,1,0,0,9.0,512493.24222223763,1.9512452411350234,100,7,0,1,,,,fox_intranet.npz,fixed-count,abs,100,8,422890,1
+1.0,1.0,1.0,1,0,0,7.0,490080.36047660076,2.0404816855494983,100,7,0,1,,,,fox_intranet.npz,fixed-count,ratio,100,3,422890,1
+1.0,1.0,1.0,1,0,0,0.0,398213.05551850545,2.5112185201912065,3955,4,0,3025,,,,fox_intranet.npz,fixed-time,abs,10,5,422890,1
+1.0,1.0,1.0,1,0,0,0.0,417374.7268929101,2.395928491991753,3955,4,0,3025,,,,fox_intranet.npz,fixed-time,ratio,10,3,422890,1
+1.0,1.0,1.0,1,0,0,9.0,301648.05449654657,3.315121662790133,1258,7,6478,810,,,,fox_intranet.npz,simple-adaptive,abs,100,8,422890,1
+1.0,1.0,1.0,1,0,0,7.0,518559.6380329037,1.9284185012805566,1258,7,6478,810,,,,fox_intranet.npz,simple-adaptive,ratio,100,3,422890,1
+1.0,1.0,1.0,1,0,0,0.0,594880.5582811146,1.681009718807189,8000,5,818,8000,,,,fox_intranet.npz,hybrid-adaptive,abs,100,5,422890,1
+1.0,1.0,1.0,1,0,0,0.0,554797.2665912339,1.8024602142403572,8000,5,818,8000,,,,fox_intranet.npz,hybrid-adaptive,ratio,100,3,422890,1

@@ -1,0 +1,4 @@
+stable: mean diff (hybrid-fixedcount)=+0.000, sd=0.000, wins/ties/losses=0/30/0
+bursty: mean diff (hybrid-fixedcount)=+0.003, sd=0.016, wins/ties/losses=7/17/6
+extreme: mean diff (hybrid-fixedcount)=-0.005, sd=0.021, wins/ties/losses=7/12/11
+masked: mean diff (hybrid-fixedcount)=+0.014, sd=0.030, wins/ties/losses=21/3/6
