@@ -28,6 +28,8 @@ On Linux or macOS: `bash setup_wsl.sh`, then `source .venv/bin/activate`.
     foreach ($s in "stable","bursty","extreme","masked") { python src\robustness.py $s }
     python src\cusum_k.py
     python src\make_robust_tables.py
+    python src\retune.py          # retune every detector with diluted streams (hours)
+    foreach ($s in "stable","bursty","extreme","masked") { python src\beyond.py $s }
 
 Accuracy results are seeded. Timings depend on the machine.
 
