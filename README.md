@@ -5,8 +5,8 @@ and web-access logs. Design and Analysis of Algorithms project, Air University, 
 Authors: Affaf Ahmad and Malaika Arif.
 
 Four window policies (fixed-count, fixed-time, simple-adaptive, hybrid) are each combined with
-two alert rules (absolute count, rate-normalised), and compared with three per-key sequential
-detectors (CUSUM, EWMA chart, decayed counter).
+two alert rules (absolute count, rate-normalised), and compared with four per-key sequential
+detectors (CUSUM, TRW, EWMA chart, decayed counter).
 
 ## Layout
 - `src/`: detectors, synthetic generator, experiments, real-data pipeline
@@ -30,6 +30,9 @@ On Linux or macOS: `bash setup_wsl.sh`, then `source .venv/bin/activate`.
     python src\make_robust_tables.py
     python src\retune.py          # retune every detector with diluted streams (hours)
     foreach ($s in "stable","bursty","extreme","masked") { python src\beyond.py $s }
+    python src\extra.py           # TRW and varied benign failure rates (hours)
+    foreach ($s in "stable","bursty","extreme","masked") { python src\cusum_h.py $s }
+    python src\make_extra_tables.py
 
 Accuracy results are seeded. Timings depend on the machine.
 
