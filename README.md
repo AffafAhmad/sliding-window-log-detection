@@ -1,11 +1,12 @@
-# Window Policy versus Alert Rule
+# Burst Robustness versus Dilution Evasion
 
-Rate-normalised sliding-window detection of repeated-failure bursts in authentication
-and web-access streams. Design and Analysis of Algorithms project, Air University, Islamabad.
+Sliding-window and sequential detectors for repeated-failure attacks in authentication
+and web-access logs. Design and Analysis of Algorithms project, Air University, Islamabad.
 Authors: Affaf Ahmad and Malaika Arif.
 
 Four window policies (fixed-count, fixed-time, simple-adaptive, hybrid) are each combined with
-two alert rules (absolute count, rate-normalised).
+two alert rules (absolute count, rate-normalised), and compared with three per-key sequential
+detectors (CUSUM, EWMA chart, decayed counter).
 
 ## Layout
 - `src/`: detectors, synthetic generator, experiments, real-data pipeline
@@ -22,6 +23,11 @@ On Linux or macOS: `bash setup_wsl.sh`, then `source .venv/bin/activate`.
     .\run_all.ps1                 # calibration, main experiments, scaling, memory
     python src\run_extra.py       # ablation, campaigns, sensitivity, tables, figures
     python src\paired_test.py     # paired test on the main test seeds
+    foreach ($s in "stable","bursty","extreme","masked") { python src\baselines.py calibrate $s }
+    python src\baselines.py test
+    foreach ($s in "stable","bursty","extreme","masked") { python src\robustness.py $s }
+    python src\cusum_k.py
+    python src\make_robust_tables.py
 
 Accuracy results are seeded. Timings depend on the machine.
 
@@ -55,6 +61,7 @@ Leave-one-simulation-out evaluation:
       python src\run_semireal.py --dev $bg --test "$O\$($t)_web.npz" --seeds 5 --out "results\semireal_loo_$t.csv"
     }
     python src\make_real_tables.py
+    python src\run_real_baselines.py $O
 
 In the semi-real runs the attacks are injected; only the benign traffic is real.
 

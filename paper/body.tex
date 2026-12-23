@@ -1,30 +1,29 @@
 \renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.8}
 \renewcommand{\textfraction}{0.07}\renewcommand{\floatpagefraction}{0.75}
-\title{Window Policy versus Alert Rule: Rate-Normalised Sliding-Window Detection of Repeated-Failure Bursts in Authentication and Web-Access Streams}
-\titlerunning{Window Policy versus Alert Rule}
+\title{Burst Robustness versus Dilution Evasion: Sliding-Window and Sequential Detectors for Repeated-Failure Attacks in Authentication and Web-Access Logs}
+\titlerunning{Burst Robustness versus Dilution Evasion}
 \author{Affaf Ahmad and Malaika Arif}
 \authorrunning{A. Ahmad and M. Arif}
 \institute{Air University, Islamabad, Pakistan \\ \email{231349@students.au.com, 231353@students.au.com}}
 \maketitle
 
 \begin{abstract}
-Sliding windows are the standard primitive for streaming detection of repeated-failure bursts (brute force, scanning) in authentication and web-access logs, yet the effect of the window policy (which events are kept) is rarely separated from that of the alert rule (how kept events become alerts). We compare fixed-count, fixed-time, conventional adaptive, and a hybrid count/time window steered by a smoothed arrival-rate estimate with hysteresis, horizon clamps and a hard memory cap, each paired with an absolute failure-count rule or a rate-normalised rule that compares a key's failures with an $O(1)$ decayed baseline of its own failure ratio. All methods run in amortised $O(1)$ time per event. On synthetic streams with drift, bursts and burst-masked attacks, the quality of the absolute rule depends strongly on the window policy, whereas the rate-normalised rule makes quality much less sensitive to it: it raises the hybrid window's F1 score from 0.50 to 0.88 (burst-masked) and from 0.69 to 0.98 (extreme-rate streams), while changing count-based windows by at most 0.12. With the rate-normalised rule, the mean F1 of the hybrid and fixed-count windows differs by at most 0.015, with no consistently reproduced advantage. In the burst-masked regime the hybrid retains at most 8\,000 events against a median peak of 186\,512 for the fixed-time window, at a cost of 0.06 F1, and hysteresis reduces resizes 17- to 93-fold. Subnet-level keys expose distributed low-rate campaigns about 3 to 11 times sooner than per-address keys. On four real labelled web-log simulations from the Austrian Institute of Technology (AIT) log data set every configuration detects the real scan episodes, so real data confirms feasibility but cannot separate the methods, and the rate-normalised rule's advantage appears only in the synthetic stress regimes.
-\keywords{log anomaly detection \and sliding window \and streaming algorithms \and authentication logs \and brute-force detection \and scan detection}
+Repeated failures (brute force, scanning) are commonly detected by counting them inside a sliding window. We study how this behaves under two stresses: bursts of benign traffic, and an attacker who dilutes failed requests with successful ones. We compare four window policies (fixed-count, fixed-time, adaptive and a hybrid with a hard memory cap), each with an absolute or a rate-normalised alert rule, against three per-key sequential detectors: the cumulative sum (CUSUM) test, an exponentially weighted moving average (EWMA) chart and a decayed failure counter. On synthetic streams, detectors that judge the \emph{share} of failures resist traffic bursts: in burst-masked streams EWMA and CUSUM reach F1 scores of 0.99 and 1.00, against 0.94 for the best window method. The same detectors can be diluted: with nine successes per failure their tuned versions fall to 0.03 or less in those streams, whereas a time-window failure count is provably unaffected but raises many false alarms during bursts (F1 0.53). The CUSUM reference value trades one weakness for the other, tolerating fewer than $1/k-1$ successes per failure. A rate-normalised window rule lies on the share-based side of this trade-off. Dilution evasion is already known for sequential scan detectors; our contribution is to measure it against window policies together with burst robustness. Evaluation on four labelled testbed log simulations from the Austrian Institute of Technology (AIT) shows that both window and sequential detectors find the scan episodes, so these logs cannot separate them.
+\keywords{sliding window \and streaming algorithms \and brute-force detection \and scan detection \and CUSUM \and detector evasion}
 \end{abstract}
 
 \clearpage
 \section{Introduction}
 Authentication events (timestamp, account, source, outcome) are among the most security-relevant logs. Repeated failures from one source or against one account are the classic signature of brute-force and credential-stuffing attacks, and security information and event management (SIEM) rules typically implement them as a threshold on failures inside a sliding window. Recent log-anomaly research has moved towards learned models~\cite{loglaa}, and several works observe that the choice of window size strongly affects accuracy~\cite{tempolog,benchmark}. Learned detectors, however, are costly for resource-constrained monitors, and the simple threshold-in-window rule is still widespread in practice.
 
-This paper asks a narrower, algorithmic question: \emph{when does the window management policy matter, and when does the alert rule matter more?} Our contributions are:
+This paper asks an algorithmic question: \emph{which way of counting failures survives benign traffic bursts, and which survives an attacker who hides failures among successes?} Our contributions are:
 \begin{enumerate}
-\item a clean experimental separation of window policy and alert rule on streams of authentication events, with four policies and two rules, all sharing the same $O(1)$ data structures;
-\item a hybrid count/time window with a smoothed rate estimator, hysteresis, horizon clamps and a hard memory cap, with an amortised $O(1)$ analysis that accounts for resize cost;
-\item an $O(1)$ rate-normalised alert rule that sharply reduces the false alarms that time-based and hybrid windows raise during synthetic traffic bursts;
-\item an empirical finding: the alert rule determines how much the window policy matters, and with a rate-aware rule the hybrid policy mainly contributes bounded memory relative to time-based windows and stable resizing;
-\item a study of key granularity showing that subnet-level keys expose distributed, low-rate (spraying-style) campaigns that per-address keys detect late.
+\item an experimental separation of window policy and alert rule, with four policies and two rules that share the same data structures, including a hybrid count/time window with a memory cap;
+\item a comparison of these window detectors with standard per-key sequential detectors, which shows that the latter are at least competitive on unmodified streams and clearly better on burst-masked ones;
+\item a measurement of dilution evasion across all detectors, a short proof that time-window and decayed failure counts are invariant to it, and the dependence of CUSUM's tolerance on its reference value;
+\item a study of key granularity for distributed, low-rate campaigns.
 \end{enumerate}
-We stress what is \emph{not} claimed: adaptive windows, bounded memory and incremental processing are each established ideas, and we do not claim the hybrid window consistently beats a fixed-count window in detection quality.
+We do not claim that adaptive windows, bounded memory, sequential tests or dilution evasion are new.
 
 \section{Background and Related Work}
 \textbf{Sliding windows in stream algorithms.} In the sliding-window model of Datar et al.~\cite{datar}, statistics are maintained over the last $N$ stream elements. Even counting the ones in a bit stream exactly needs $\Theta(N)$ bits, whereas their exponential histograms estimate the count within a factor $1+\epsilon$ using $O(\frac{1}{\epsilon}\log^2 N)$ bits and $O(1)$ amortised time per element. The same paper observes that a window can also be defined in real time by clock ticks, in which case bursty arrivals make memory adapt to the amount of data actually observed, and that a counter per hash bucket can be kept with one such structure per bucket. Our detectors keep exact per-key counts inside a bounded window, that is, the count-based and time-based windows of that model, and ask how the window should be managed when the arrival rate varies; sublinear-memory summaries are left as future work.
@@ -33,7 +32,7 @@ We stress what is \emph{not} claimed: adaptive windows, bounded memory and incre
 
 \textbf{Drift and decayed baselines.} Streaming anomaly detectors for time series handle non-stationarity by comparing consecutive windows and adapting the model. ADDAEIL (anomaly detection with drift-aware ensemble-based incremental learning)~\cite{addaeil} processes fixed-size windows of 48 points, applies Kolmogorov--Smirnov and Mann--Whitney tests between consecutive windows, and replaces a fraction of its Isolation-Forest base detectors in proportion to the estimated drift. The unsupervised framework of Li et al.~\cite{adaadf} likewise combines statistical tests with performance-based signals to tell sudden from incremental drift. Our rate-normalised rule handles a much narrower form of non-stationarity: each key's normal failure ratio is tracked by an exponentially decayed counter, in the spirit of the aged aggregates that Datar et al.\ contrast with sliding windows~\cite{datar}, so it adapts without labels, training or model replacement.
 
-\textbf{Positioning.} In the papers we reviewed, window management and the final alert decision are evaluated together. We separate them experimentally, and we do not claim that adaptive windows, bounded memory or decayed baselines are new individually.
+\textbf{Sequential detection and evasion.} Page's CUSUM scheme~\cite{page} and Roberts' geometric (exponentially weighted) moving-average chart~\cite{roberts} are classic ways to detect a change in a stream one observation at a time. Jung et al.~\cite{jung} detect port scanners with a sequential hypothesis test on the outcomes of each host's connection attempts, and they note that an attacker can evade it by interleaving connections that succeed with the scan. We measure this weakness for failure-share detectors, including our own rate-normalised rule, and set it against robustness to benign bursts for window-based counting.
 
 For evaluation data, the log data sets of the Austrian Institute of Technology (AIT) provide labelled synthetic enterprise logs~\cite{ait,aitds2}, and the corpus of the Los Alamos National Laboratory (LANL) provides real authentication events with red-team labels~\cite{lanl}.
 
@@ -106,6 +105,9 @@ with $c_{\min}=5$. The expectation scales with the key's \emph{own} traffic, so 
 \end{algorithmic}
 \end{algorithm}
 
+\subsection{Sequential baselines}
+Each baseline keeps one small record per key and no event window. With $x=1$ for a failure and $0$ for a success, CUSUM updates $S\gets\max(0,S+x-k)$ and alerts when $S\ge h$. The EWMA chart updates $p\gets(1-\lambda)p+\lambda x$ from $p_0=0.03$ and alerts when $p\ge L$ after at least five failures. The decayed counter updates $C\gets C e^{-\Delta t/\tau}+x$ and alerts when $C\ge\theta$. Alerts are raised only on failures and are re-armed when $S=0$, $p<L/2$ or $C<1$, respectively.
+
 \section{Algorithm Analysis}
 \begin{proposition}
 Processing $N$ events with any of the four window policies takes $O(N)$ expected time in total, i.e.\ amortised $O(1)$ per event, including all resize work.
@@ -116,21 +118,31 @@ Each event is appended once and popped at most once, and each push or pop perfor
 A single resize can still expire many events at once; this worst-case burst is bounded by the deque size and is reported empirically (\texttt{max\_expire\_burst} in our logs). \emph{Space} is $O(W_{\max}+K_W+K_B)$: retained events, per-key window counters and per-key baselines. Fixed-time has no such bound (its deque holds $\lambda T$ events). The number of resizes is at most the number of ticks and, with hysteresis, is much smaller in practice (Table~\ref{tab:abl}). Table~\ref{tab:cx} compares the policies.
 
 \begin{table}[tbp]
-\caption{Cost per event (amortised) and space of the window policies; the ratio rule adds $O(1)$ time and $O(K_B)$ space for the per-key baselines.}\label{tab:cx}
+\caption{Cost per event (amortised) and space of the window policies and sequential detectors ($K$: number of keys); the ratio rule adds $O(1)$ time and $O(K_B)$ space for the per-key baselines.}\label{tab:cx}
 \centering\small
 \begin{tabular}{llll}\toprule
 Policy & Time & Space (events) & Resizes \\ \midrule
 Fixed-count & $O(1)$ & $N$ & none \\
 Fixed-time & $O(1)$ & $O(\lambda T)$, unbounded & none \\
 Simple-adaptive & $O(1)$ & $O(\lambda T)$, unbounded & every event \\
-Hybrid (ours) & $O(1)$ & $\le W_{\max}$ & $\le$ ticks, fewer with $h>0$ \\
+Hybrid (ours) & $O(1)$ & $\le W_{\max}$ & $\le$ ticks, fewer with $h>0$ \\ \midrule
+CUSUM, EWMA, decayed & $O(1)$ & $O(K)$ records & none \\
 \bottomrule\end{tabular}
 \end{table}
+
+\subsection{Dilution by successful events}
+\begin{proposition}\label{prop:dil}
+For the fixed-time window with the absolute rule, and for the decayed failure counter, inserting successful events into a key's stream while leaving its failures unchanged does not change the alerts raised.
+\end{proposition}
+\begin{proof}
+The window count at time $t$ is the number of the key's failures in $(t-T,t]$, and the decayed count is $\sum_i e^{-(t-t_i)/\tau}$ over its failure times $t_i\le t$. Neither contains a success. Alerts are evaluated only at failures. Between two failures both counts can only decrease, so a re-arming condition that becomes true at an inserted success is also true at the next failure.
+\end{proof}
+The property does not hold for count-based windows, where successes push failures out, or for the hybrid window, whose horizon depends on the arrival rate. It fails for share-based detectors by design. With $q$ successes per failure the mean CUSUM increment is $1/(1+q)-k$, which is negative when $q>1/k-1$; the statistic then drifts back to zero and detection relies on chance. The same argument shows the price of a small $k$: benign keys whose failure share exceeds $k$ are eventually flagged.
 
 \subsection{Key granularity}
 The detectors are agnostic to what a ``key'' is. A distributed campaign spreads attempts over many source addresses so that each stays below any per-address threshold. Mapping addresses to their subnet before the detector (an $O(1)$ bit-mask) aggregates such campaigns. We evaluate per-address and subnet keys.
 
-\section{Experimental Setup}
+\section{Experimental Setup}\label{sec:setup}
 \textbf{Streams.} A generator produces non-homogeneous Poisson arrivals over 2\,h with a sinusoidal $\pm50\%$ rate drift. Benign events use 800 Zipf-distributed keys with failure probability 0.02, except five ``noisy'' keys with failure probability 0.10. Each stream contains 30 brute-force episodes of 600\,s from dedicated keys at 1.0, 0.3 and 0.1 failures/s (fast, medium, slow; 10 each). Four regimes were declared: \emph{stable} (drift only); \emph{bursty} (four 180\,s bursts at $10\times$); \emph{extreme} (four 180\,s bursts at $30\times$ and two 1800\,s quiet periods at $0.03\times$); \emph{masked} (four 600\,s bursts at $15\times$, with each attack having probability 0.6 of starting within the first 30\,s of a burst). Burst positions are random and may overlap, in which case their multipliers compound, so a few streams are far larger than typical ones. \emph{Disclosure:} the extreme and masked regimes were added after initial runs showed that the stable and bursty regimes saturate, so they should be read as stress tests chosen to probe the design, not as an unbiased sample of traffic.
 
 \textbf{Distributed campaigns.} A fifth stream type adds eight campaigns of 600\,s, each from 40 source addresses of one subnet at 0.02 failures/s per address, on top of the bursty regime. Benign addresses are grouped into subnets of 16 addresses (an arbitrary choice that favours aggregation to some degree), so a campaign's 40 addresses share a larger subnet key than any benign group does. These results should be read as a proof of concept.
@@ -139,15 +151,21 @@ The detectors are agnostic to what a ``key'' is. A distributed campaign spreads 
 
 \textbf{Sensitivity.} To examine the hybrid window's fixed parameters we vary $\alpha$, $h$, $T_{\min}$, $T_{\max}$ and $W_{\max}$ one at a time on the thirty test seeds of the bursty, extreme and masked regimes, keeping $N_{\text{tgt}}$ and $z$ at their tuned values. No parameter is re-selected from these results.
 
+\textbf{Baselines.} CUSUM ($k\in\{0.1,0.2,0.3,0.5,0.7\}$, $h\in\{2,3,5,8,12\}$), EWMA ($\lambda\in\{0.02,0.05,0.1,0.2,0.3\}$, $L\in\{0.2,0.3,0.4,0.5,0.7\}$) and the decayed counter ($\tau\in\{10,30,60,120,300\}$\,s, $\theta\in\{5,8,10,15,20\}$) use the same development and test seeds. Ties in development F1 are broken by lower delay for the baselines and by lower memory for the window methods, which favours the baselines in delay comparisons.
+
+\textbf{Harder attackers.} With every detector kept at its tuned setting, each attack key also sends $q\in\{1,3,9\}$ successful events per failure during its episode (dilution). In a second variant, attacks come from ordinary benign keys that keep their normal traffic (shared address). Here alerts on an attack key outside its episode count as false alarms. \emph{Disclosure:} the baselines were added after the window study was complete, and these two tests were designed after seeing that CUSUM and EWMA outperformed it on burst-masked streams.
+
 \textbf{Implementation.} Python 3.11.7, standard library data structures for detectors, NumPy for generation. Timings and heap profiles were measured on the authors' machine (Intel Core i5-8365U central processing unit (CPU) @ 1.60\,GHz, 15.82\,GB random-access memory (RAM), Microsoft Windows 11 Pro, Python 3.11.7) and are single-threaded wall-clock values; we interpret relative trends only.
 
 \section{Results}
+\subsection{Window policy and alert rule}
 \begin{table}[tbp]
-\caption{Episode-level F1 (mean$\pm$standard deviation over 30 test seeds). FC=fixed-count, FT=fixed-time, SA=simple-adaptive, HY=hybrid; abs.=absolute rule, ratio=rate-normalised rule.}\label{tab:f1}
+\caption{Episode-level F1 (mean$\pm$standard deviation over 30 test seeds). FC=fixed-count, FT=fixed-time, SA=simple-adaptive, HY=hybrid; abs.=absolute rule, ratio=rate-normalised rule, seq.=sequential detector without a window.}\label{tab:f1}
 \centering\small
 \begin{tabular}{llcccc}\toprule
 Policy & Rule & stable & bursty & extreme & masked \\ \midrule
-\input{tables/main_f1}\\
+\input{tables/main_f1}\\ \midrule
+\input{tables/base_f1}\\
 \bottomrule\end{tabular}
 \end{table}
 
@@ -158,17 +176,12 @@ Policy & Rule & stable & bursty & extreme & masked \\ \midrule
 
 \textbf{The alert rule decides how much the window policy matters.} Table~\ref{tab:f1} and Fig.~\ref{fig:f1} show that on stable traffic every method is near perfect (F1 at least 0.998), so that regime does not discriminate. With the absolute rule the choice of window matters greatly. The count-based windows (fixed-count and simple-adaptive) keep F1 at least 0.98 in the bursty and extreme regimes, whereas fixed-time falls to 0.69 and 0.81 and the hybrid to 0.89 and 0.69, and in the masked regime they fall to 0.53 and 0.50. Busy benign keys accumulate failures in these windows in proportion to traffic; in the masked regime this causes about 74 and 69 false alerts per stream. With the rate-normalised rule those false alerts drop to 4.0 and 2.5, and hybrid F1 rises to 0.995 (bursty), 0.977 (extreme) and 0.883 (masked). The rule does not help every combination: fixed-count scores 0.981 with either rule in the extreme regime, and simple-adaptive is slightly worse with it in the bursty regime (0.983 versus 0.987). For count-based windows its gain is in the masked regime (0.75 to 0.87 and 0.76 to 0.85). It can also cost delay: in the extreme regime the mean delay of fixed-count rises from 45 to 204\,s.
 
-\textbf{Policies are much closer under the rate-aware rule.} Across the four policies, F1 ranges over 0.983--0.995 (bursty), 0.968--0.991 (extreme) and 0.848--0.940 (masked) with the ratio rule, against 0.69--0.99, 0.69--0.98 and 0.50--0.76 with the absolute rule. The paired F1 difference between hybrid and fixed-count (hybrid minus fixed-count) on the test seeds is $+0.003$, $-0.005$ and $+0.014$ in the bursty, extreme and masked regimes. The first two are not significant (sign-flip $p=0.39$ and $0.27$). The masked difference is small but significant on these seeds ($p=0.014$, 95\% bootstrap interval $[0.003,0.024]$; 21 wins, 3 ties, 6 losses); we check it on independent seeds below.
+\textbf{Policies are much closer under the rate-aware rule.} With the ratio rule F1 ranges over 0.983--0.995 (bursty), 0.968--0.991 (extreme) and 0.848--0.940 (masked), against 0.69--0.99, 0.69--0.98 and 0.50--0.76 with the absolute rule. The hybrid window shows no consistent advantage over a fixed-count window. Their paired F1 differences on the test seeds are $+0.003$, $-0.005$ and $+0.014$ (sign-flip $p=0.39$, $0.27$, $0.014$); on 30 further seeds (1000--1029) they are $+0.002$, $-0.006$ and $+0.004$ ($p=0.57$, $0.12$, $0.88$), so the masked-regime difference was not reproduced.
 
-\textbf{The hybrid policy buys bounded memory.} Table~\ref{tab:masked} shows the masked regime. Fixed-time with the ratio rule has the best F1 (0.94, recall 1.00 including slow attacks), but its peak number of retained events has a median of 186\,512, a mean of 381\,895 and a maximum of 4\,035\,699 over the thirty streams; the large values come from streams with overlapping bursts. The hybrid retains at most 8\,000, 23 times fewer than the fixed-time median, at a cost of about 0.06 F1, mostly lost recall on burst-masked slow attacks. Fig.~\ref{fig:pareto} shows the memory--quality trade-off. Fig.~\ref{fig:dyn} shows why on one stream of the extreme regime: the fixed-count window covers thousands of seconds during quiet periods (stale events), the fixed-time window retains tens of thousands of events during bursts, and the hybrid window keeps its horizon between 60 and 300\,s and its memory bounded.
-
-\begin{figure}[tbp]
-\centering\includegraphics[width=\linewidth]{figs/dynamics.pdf}
-\caption{Window behaviour on one extreme-regime stream (tuned configurations, ratio rule): arrival rate, time span covered, retained events, and the attack episodes.}\label{fig:dyn}
-\end{figure}
+\textbf{Memory and the hybrid controller.} In the masked regime, fixed-time with the ratio rule is the best window method (F1 0.94, Table~\ref{tab:masked}), but its peak number of retained events has a median of 186\,512 and a maximum of 4\,035\,699, the latter from streams with overlapping bursts. The hybrid retains at most 8\,000 events at a cost of about 0.06 F1. A fixed-count window also has bounded memory and is simpler; what the hybrid adds is a limit on the time span covered (Fig.~\ref{fig:dyn}), which did not translate into a reproducible F1 gain. Table~\ref{tab:abl} shows that hysteresis cuts resizes 17- to 93-fold with almost no change in F1, smoothing matters under extreme dynamics, and the clamps help. Varying $\alpha\in[0.05,0.4]$ or $h\in[0,1]$ changes F1 by at most 0.010. $T_{\max}=120$\,s lowers extreme-regime F1 from 0.977 to 0.817, and the cap $W_{\max}$ moves masked-regime F1 from 0.676 (2\,000 events) to 0.905 (32\,000). No parameter was re-selected from these tests.
 
 \begin{table}[tbp]
-\caption{Masked regime, 30 test seeds (means). P/R: episode precision/recall; R$_\text{slow}$: recall on slow attacks; FP: false alerts; Mem: mean peak retained events; $\mu$s: time per event on the authors' machine.}\label{tab:masked}
+\caption{Masked regime, 30 test seeds (means), window detectors. P/R: episode precision/recall; R$_\text{slow}$: recall on slow attacks; FP: false alerts; Mem: mean peak retained events; $\mu$s: time per event on the authors' machine.}\label{tab:masked}
 \centering\small
 \begin{tabular}{llccccrc}\toprule
 Policy & Rule & P & R & R$_\text{slow}$ & FP & Mem & $\mu$s \\ \midrule
@@ -177,11 +190,9 @@ Policy & Rule & P & R & R$_\text{slow}$ & FP & Mem & $\mu$s \\ \midrule
 \end{table}
 
 \begin{figure}[tbp]
-\centering\includegraphics[width=\linewidth]{figs/pareto.pdf}
-\caption{F1 versus mean peak retained events. Filled markers: ratio rule; hollow: absolute rule.}\label{fig:pareto}
+\centering\includegraphics[width=\linewidth]{figs/dynamics.pdf}
+\caption{Window behaviour on one extreme-regime stream (tuned configurations, ratio rule): arrival rate, time span covered, retained events, and the attack episodes.}\label{fig:dyn}
 \end{figure}
-
-\textbf{Ablation.} Table~\ref{tab:abl} (ratio rule, tuned configuration) shows that hysteresis cuts resizes sharply with almost no change in F1 (extreme regime: 158 versus 2\,879 resizes, F1 0.977 versus 0.971; masked: 14 versus 1\,313); across all four regimes the reduction is 17- to 93-fold. Rate smoothing matters most under extreme dynamics (F1 0.977 versus 0.930 without it). Removing the memory cap raises masked-regime F1 from 0.883 to 0.908 but increases mean peak memory from 8\,000 to about 115\,000 events. Removing the horizon clamps lowers F1 in all three non-trivial regimes.
 
 \begin{table}[tbp]
 \caption{Ablation of the hybrid controller (ratio rule): F1, peak retained events, resizes (means over 30 seeds).}\label{tab:abl}
@@ -193,44 +204,40 @@ Variant & F1 & Mem & Resizes & F1 & Mem & Resizes \\ \midrule
 \bottomrule\end{tabular}
 \end{table}
 
-\textbf{Sensitivity to the fixed parameters.} Table~\ref{tab:sens} and Fig.~\ref{fig:sens} show the effect of each parameter. Values of $\alpha$ from 0.05 to 0.4 change F1 by at most 0.010 from the default, while $\alpha=0.8$ lowers extreme-regime F1 to 0.942. Hysteresis values from 0 to 1 change F1 by at most 0.007, although $h$ strongly affects the number of resizes and $h=1$ raises memory in the bursty regime. A larger $T_{\min}$ is slightly better but retains more events (extreme regime: 0.960 at 15\,s, 0.983 at 120\,s). $T_{\max}$ matters more: 120\,s lowers extreme-regime F1 from 0.977 to 0.817, while 600\,s and 1200\,s lower masked-regime F1 to 0.858 and 0.849. The cap $W_{\max}$ barely affects the bursty and extreme regimes but governs the masked regime, where F1 rises from 0.676 at 2\,000 events to 0.883 at 8\,000 and 0.905 at 32\,000; it is the main memory--quality control. Some settings score slightly above the defaults. We keep the values fixed in advance, because changing them now would amount to tuning on the test seeds.
+\subsection{Comparison with sequential detectors}
+The last rows of Table~\ref{tab:f1} change the picture. In the masked regime EWMA (0.989) and CUSUM (0.997) are well ahead of the best window method (0.940); the paired differences are $+0.049$ and $+0.056$ ($p<0.001$). Elsewhere the results are close: EWMA matches the best window method in the bursty and extreme regimes and is 0.004 below it on stable traffic; CUSUM is slightly better in the bursty regime ($+0.005$) and slightly worse in the stable and extreme regimes ($-0.010$, $-0.013$). Both alert after 19--29\,s on average, against 38--204\,s for the window detectors (with the tie-break caveat of Section~\ref{sec:setup}), and they store about 830 per-key records and no events. Their state grows with the number of keys, however, and we did not prune it. The decayed counter, which like an absolute window only counts, suffers in bursts (0.71 in the masked regime). Judging the share of failures, not the policy that selects events, is what gives burst robustness.
 
+\subsection{Dilution and shared addresses}
 \begin{table}[tbp]
-\caption{Sensitivity of the hybrid window (ratio rule, means over 30 seeds): F1 and mean peak retained events. $^\ast$: value used in all other experiments.}\label{tab:sens}
-\centering\scriptsize
-\begin{tabular}{llcccccc}\toprule
- & & \multicolumn{2}{c}{bursty} & \multicolumn{2}{c}{extreme} & \multicolumn{2}{c}{masked} \\
-Parameter & Value & F1 & Mem & F1 & Mem & F1 & Mem \\ \midrule
-\input{tables/sensitivity}\\
+\caption{F1 as successful events are added to each attack: none, or $q=3$ or $q=9$ per failure (30 seeds, no re-tuning).}\label{tab:rob}
+\centering\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lccccccccc}\toprule
+ & \multicolumn{3}{c}{bursty} & \multicolumn{3}{c}{extreme} & \multicolumn{3}{c}{masked} \\
+Detector & none & 3 & 9 & none & 3 & 9 & none & 3 & 9 \\ \midrule
+\input{tables/robust}\\
 \bottomrule\end{tabular}
 \end{table}
 
 \begin{figure}[tbp]
-\centering\includegraphics[width=\linewidth]{figs/sensitivity.pdf}
-\caption{F1 as each fixed parameter of the hybrid window is varied; dotted lines mark the values used.}\label{fig:sens}
+\centering\includegraphics[width=\linewidth]{figs/robust.pdf}
+\caption{F1 against the number of successful events per failure. Solid: detectors that count failures; dashed: detectors that judge their share.}\label{fig:rob}
 \end{figure}
 
-\textbf{Independent check of hybrid versus fixed-count.} We repeated the paired comparison on 30 further seeds (1000--1029) with the tuned configurations (Table~\ref{tab:sig}). All three 95\% bootstrap intervals for the mean F1 difference contain zero, and sign-flip $p$-values are 0.57, 0.12 and 0.88. The masked-regime advantage seen on the test seeds ($+0.014$) is only $+0.004$ here, so we do not claim a consistent detection advantage for the hybrid window. The hybrid window is also not always smaller than a fixed-count window: in the bursty regime the tuned fixed-count window holds 3\,000 events against a mean peak of 4\,937 for the hybrid. Its memory advantage is over time-based windows. In a heap profile (\texttt{tracemalloc}, masked regime, seed 0) the tuned fixed-time window peaks at 14.06\,MB, against 1.02\,MB (fixed-count), 1.19\,MB (simple-adaptive) and 0.82\,MB (hybrid) (Table~\ref{tab:mem}).
+Table~\ref{tab:rob} and Fig.~\ref{fig:rob} show the other side of the trade-off. As Proposition~\ref{prop:dil} states, the fixed-time count and the decayed counter give identical results at every $q$. With $q=9$, CUSUM falls to 0.006--0.386 and EWMA to 0.03--0.17 in the three non-stable regimes, and the ratio-rule windows fall to 0.15--0.67: the rate-normalised rule inherits the weakness. The fixed-count window with an absolute threshold degrades only moderately (0.69--0.89), because successes push failures out of the window but do not enter the decision. No detector is best in every column. The invariant counters have low F1 in some bursty regimes even without dilution, and the accurate share-based detectors fail under heavy dilution. Sharing an address with benign traffic matters far less than dilution: with tuned settings CUSUM and EWMA stay above 0.93 in every regime.
 
 \begin{table}[tbp]
-\caption{Hybrid minus fixed-count F1 (ratio rule, 30 unseen seeds): mean difference, 95\% bootstrap confidence interval (CI), sign-flip $p$, wins/ties/losses, mean peak retained events (hybrid, fixed-count).}\label{tab:sig}
+\caption{CUSUM reference value $k$ in the masked regime, with $h$ tuned on undiluted development streams. $q^\ast=1/k-1$ is the dilution at which the drift changes sign; FP: false alerts per undiluted stream.}\label{tab:k}
 \centering\small
-\begin{tabular}{lcccccc}\toprule
-Regime & $\Delta$F1 & 95\% CI & $p$ & W/T/L & Mem$_{HY}$ & Mem$_{FC}$ \\ \midrule
-\input{tables/signif}\\
+\begin{tabular}{cccccc}\toprule
+$k$ & $q^\ast$ & F1, $q=0$ & F1, $q=3$ & F1, $q=9$ & FP \\ \midrule
+\input{tables/cusum_k}\\
 \bottomrule\end{tabular}
 \end{table}
 
-\begin{table}[tbp]
-\caption{Peak Python heap during processing (masked regime, seed 0, tuned configurations, ratio rule).}\label{tab:mem}
-\centering\small
-\begin{tabular}{lrr}\toprule
-Policy & Peak retained events & Peak heap (MB) \\ \midrule
-\input{tables/memory}\\
-\bottomrule\end{tabular}
-\end{table}
+The fragility of the tuned CUSUM is partly a matter of its parameter (Table~\ref{tab:k}). The tuned $k$ was 0.5 in the masked regime, yet $k=0.2$ performs as well without dilution and also withstands $q=3$; development F1 could not tell them apart, and the delay tie-break chose the larger value. With $k=0.05$, F1 stays at 0.92 even at $q=9$, but the five noisy benign keys, whose failure share is 0.1, are flagged in every stream. The observed collapses agree with the sign change at $q^\ast$. These values of $k$ were examined after seeing the dilution results. Dilution also has a cost for the attacker, who must issue ten times as many requests and, for password guessing, needs some action that succeeds, for example on an account of their own.
 
-\textbf{Key granularity and distributed campaigns.} Table~\ref{tab:spray} shows that with per-address keys every policy detects the campaigns late (mean delay 160--358\,s, F1 0.85--0.89 with the ratio rule) because each address needs several minutes to accumulate enough failures, and busy benign addresses cause false alerts. With subnet keys, F1 rises to 0.95--0.995 and the mean delay falls to 16--70\,s, about 3 to 11 times sooner. The hybrid window with the ratio rule reaches F1 0.986 at a mean delay of 30\,s. The ratio rule is not essential here: with subnet keys the absolute rule also reaches F1 1.000 on the simple-adaptive window and 0.977 on the fixed-count window. Differences among policies with the ratio rule are small relative to the effect of the key granularity. Fig.~\ref{fig:subnet} shows one campaign: the busiest single address barely reaches the minimum count, while the subnet aggregate is far above it within seconds.
+\subsection{Distributed campaigns}
+Table~\ref{tab:spray} shows that with per-address keys every policy detects the campaigns late (mean delay 160--358\,s, F1 0.85--0.89 with the ratio rule) because each address needs several minutes to accumulate enough failures, and busy benign addresses cause false alerts. With subnet keys, F1 rises to 0.95--0.995 and the mean delay falls to 16--70\,s, about 3 to 11 times sooner. The hybrid window with the ratio rule reaches F1 0.986 at a mean delay of 30\,s. The ratio rule is not essential here: with subnet keys the absolute rule also reaches F1 1.000 on the simple-adaptive window and 0.977 on the fixed-count window. Differences among policies with the ratio rule are small relative to the effect of the key granularity. Fig.~\ref{fig:subnet} shows one campaign: the busiest single address barely reaches the minimum count, while the subnet aggregate is far above it within seconds.
 
 \begin{figure}[tbp]
 \centering\includegraphics[width=.8\linewidth]{figs/subnet_effect.pdf}
@@ -246,18 +253,13 @@ Key & Policy & F1 & P & R & FP & Delay & Mem \\ \midrule
 \bottomrule\end{tabular}
 \end{table}
 
-\textbf{Scaling.} Fig.~\ref{fig:scaling} shows run time growing linearly with the number of events for all policies, consistent with the amortised $O(1)$ analysis; total expired events stay within one window of the number of arrivals.
+\textbf{Scaling.} Run time of the window detectors grew linearly with stream length, consistent with the amortised $O(1)$ analysis.
 
-\begin{figure}[tbp]
-\centering\includegraphics[width=.6\linewidth]{figs/scaling.pdf}
-\caption{Run time versus stream length (ratio rule).}\label{fig:scaling}
-\end{figure}
-
-\section{Evaluation on Real Labelled Logs}
+\section{Evaluation on Labelled Testbed Logs}
 \textbf{Data.} We use four simulations of the AIT Log Data Set (AIT-LDS) version 2.1~\cite{ait,aitds2}: santos, russellmitchell, fox and harrison, each a small simulated enterprise network observed for 3.6 to 4.6 days. The v2 attack chain contains scans, a webshell upload, offline password cracking, privilege escalation and data exfiltration, but no online password guessing, and the labelled authentication-log lines are privilege-escalation events without source addresses; they cannot be used for failed-login detection. We therefore use the Apache access logs of the intranet server, where the labelled lines (directory enumeration and WPScan scans) originate from a single attacker address per simulation: about 7\,700 lines in santos and russellmitchell (low scan volume) and about 410\,000 in fox and harrison (high scan volume). We treat every Hypertext Transfer Protocol (HTTP) 4xx client-error response as a failure, key events by source address, merge the rotated log files, keep only events inside the simulation time, and map labels by line number (Table~\ref{tab:data}).
 
 \begin{table}[tbp]
-\caption{Real streams used. ``Labelled'' = labelled attack lines.}\label{tab:data}
+\caption{Testbed streams used. ``Labelled'' = labelled attack lines.}\label{tab:data}
 \centering\small\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lrrrr}\toprule
 Stream & Events & Failures (4xx) & Source IPs & Labelled \\ \midrule
@@ -294,19 +296,21 @@ Policy & Rule & F1 mean & F1 min & R$_\text{slow}$ & FP & Delay \\ \midrule
 \bottomrule\end{tabular}
 \end{table}
 
+\textbf{Sequential detectors.} We ran CUSUM, EWMA and the decayed counter on the same four intranet streams with the same leave-one-simulation-out protocol, the grids of Section~\ref{sec:setup} and the same scoring. All three detected all four episodes, with no false alarms and no measurable delay from the first labelled failure (log timestamps have one-second resolution). This matches the best window configurations (fixed-time and hybrid with the absolute rule) and avoids the two false alarms and long delays of the ratio rule on count-based windows. The parameters chosen were the same in every fold (CUSUM $k=0.1$, $h=3$; EWMA $\lambda=0.05$, $L=0.2$; decayed counter $\tau=10$\,s, $\theta=5$), but with four easy episodes several settings can tie, so these values should not be read as recommendations.
+
 \textbf{Interpretation.} The benign traffic of these simulations comes from only 5--11 source addresses with very few failures, so real data confirms that all methods detect real scan bursts, mostly within seconds and with very few false alarms, but it cannot discriminate among the window policies. It also gives no support for the rate-normalised rule: on the real episodes it raised the only two false alarms and had the longer delays, and in the semi-real runs it added delay and one false alert per run in the fox fold for three policies. Its advantage appears in the synthetic regimes, where benign failures grow with traffic during bursts, which these real benign streams hardly exercise. Validation on larger real traffic is future work.
 
 \section{Limitations and Threats to Validity}
-(i) The results that discriminate between methods are on synthetic streams whose regimes were partly chosen after seeing initial results. (ii) Masked-regime results vary widely across seeds (F1 standard deviation up to 0.13), the small hybrid--fixed-count advantage on the test seeds did not reproduce on further seeds, and the number of test seeds was increased after seeing eight-seed results. (iii) Some tuned parameters sit on the grid edge, and the sensitivity analysis varies only one parameter at a time. (iv) The rate-normalised rule needs warm-up and per-key state; subnet aggregation addresses distributed campaigns only when the campaign shares a subnet, and our benign subnet structure is synthetic and arbitrary. (v) Timings come from one machine and one Python implementation. (vi) The real AIT streams are simple (5--11 source addresses, few benign failures, one real attacker per simulation) and only four simulations were used, so the real-data evaluation cannot separate the methods, and the rate-normalised rule gave no gain on them. (vii) The rule that counts alerts on an attacker address outside its labelled episode as false alarms was adopted after initial real-data results had been seen, and it treats every unlabelled period of that address as benign, so it depends on the completeness of the labels. (viii) Overlapping bursts make synthetic stream sizes very uneven, so mean memory figures are dominated by a few streams.
+(i) The results that discriminate between methods are on synthetic streams from our own generator, and some regimes were chosen after seeing initial results. (ii) Attack keys send only failures unless diluted, which favours share-based detectors; the dilution and shared-address tests were designed after seeing the baseline results, and no detector was re-tuned against them. (iii) We tested no combined detector, and an attacker could also evade counting methods by slowing down. (iv) Each parameter was tuned on two development seeds over a small grid, some values lie on the grid edge, and different tie-breaks were used for windows and baselines. (v) Per-key state is not bounded for the sequential detectors, the ratio-rule baselines or the subnet study, and we did not test floods of new keys. (vi) The AIT logs come from simulated networks with 5--11 source addresses, few benign failures and one attacker each, so they cannot separate the methods; dilution was not evaluated on them. (vii) Counting alerts outside the labelled episode as false alarms was adopted after initial results had been seen and depends on complete labels. (viii) Timings come from one machine and one Python implementation.
 
 \section{Conclusion}
-On our synthetic stress regimes, how much the window policy matters depends on how retained events are turned into alerts. With an absolute threshold, time-aware windows raise many false alarms during bursts; a rate-normalised $O(1)$ rule removes most of them and brings the policies much closer, although it does not improve every combination, and on the real AIT streams it gave no gain over the absolute rule. A hybrid count/time window adds bounded memory and stable, infrequent resizing at a detection quality close to that of a fixed-count window, with the memory cap as the main trade-off control. Aggregating keys to subnets exposed distributed low-rate campaigns about 3 to 11 times sooner than per-address keys. Future work: larger real traffic, account-level (password-spraying) keys, and sublinear-memory summaries of the window.
+Window-based counting of failures and share-based sequential detection fail in opposite ways. On our synthetic streams, CUSUM and EWMA charts were as good as or better than every sliding-window policy under benign bursts, especially when bursts masked the attacks, but an attacker who adds successful requests can defeat them and also our rate-normalised window rule. A time-window or decayed failure count cannot be diluted, but raises false alarms when benign traffic surges. The CUSUM reference value moves a detector along this trade-off without removing it. The hybrid window bounds memory and resizes rarely, but showed no reproducible detection advantage over a fixed-count window. Future work: combining a share test with an invariant failure count, account-level keys, bounded per-key state using sketches, and larger real traffic.
 
 \subsubsection*{Use of AI assistance.} An AI assistant (Anthropic's Claude) was used during this project to help design and write the code, to run and organise the experiments, and to draft and edit the text. The authors ran the code, checked the data processing and results, and take full responsibility for the content. [Confirm that this wording satisfies the university's policy.]
 
 \subsubsection*{Code and data availability.} The code, the generated tables and instructions to reproduce the synthetic results are available at [URL to be added]. The AIT Log Data Set V2.1 is available from Zenodo (record 19483937).
 
-\begin{thebibliography}{10}
+\begin{thebibliography}{13}
 \bibitem{loglaa} Gao, Y., Luo, T., Huang, K., Tang, J., Li, X.: LogLAA: an adaptive integrated log anomaly analysis framework. Cybersecurity \textbf{9}, 141 (2026). https://doi.org/10.1186/s42400-026-00573-8
 \bibitem{dylognet} Zhao, X., Xu, X., Xiang, H., Gao, T., Qi, L., Beheshti, A., Zhang, X., Dou, W.: DyLogNet: a dynamic multi-relational graph framework for log anomaly detection. In: Proceedings of the ACM Web Conference 2026 (WWW '26), pp. 3755--3763. ACM (2026). https://doi.org/10.1145/3774904.3792263
 \bibitem{tempolog} Qi, J., Zeng, C., Luan, Z., Huang, S., Yang, S., Lu, Y., Yang, H., Qian, D.: Beyond window-based detection: a graph-centric framework for discrete log anomaly detection. arXiv:2501.12166 (2025). https://doi.org/10.48550/arXiv.2501.12166
@@ -317,4 +321,7 @@ On our synthetic stress regimes, how much the window policy matters depends on h
 \bibitem{datar} Datar, M., Gionis, A., Indyk, P., Motwani, R.: Maintaining stream statistics over sliding windows. SIAM J. Comput. \textbf{31}(6), 1794--1813 (2002)
 \bibitem{addaeil} Li, D., Nair, N.-K.C., Wang, K.I.-K.: ADDAEIL: anomaly detection with drift-aware ensemble-based incremental learning. Algorithms \textbf{18}(6), 359 (2025). https://doi.org/10.3390/a18060359
 \bibitem{adaadf} Li, D., Nair, N.-K.C., Wang, K.I.-K.: An unsupervised framework for drift-aware anomaly detection in streaming time series. Applied Soft Computing (2025). https://doi.org/10.1016/j.asoc.2025.113903 [verify volume and article number]
+\bibitem{page} Page, E.S.: Continuous inspection schemes. Biometrika \textbf{41}(1--2), 100--115 (1954). https://doi.org/10.1093/biomet/41.1-2.100
+\bibitem{roberts} Roberts, S.W.: Control chart tests based on geometric moving averages. Technometrics \textbf{1}(3), 239--250 (1959)
+\bibitem{jung} Jung, J., Paxson, V., Berger, A.W., Balakrishnan, H.: Fast portscan detection using sequential hypothesis testing. In: IEEE Symposium on Security and Privacy, pp. 211--225. IEEE (2004). https://doi.org/10.1109/SECPRI.2004.1301325
 \end{thebibliography}
